@@ -129,7 +129,7 @@ button{border:0;border-radius:10px;padding:11px 15px;font:650 14px system-ui;cur
     <div class="rline"><span class="rlabel">Other charges</span><strong id="pOther">$0.00</strong></div>
     <div class="rline"><span class="rlabel">Total charges</span><strong id="pCharges">$0.00</strong></div>
     <div class="rline"><span class="rlabel">Amount received</span><strong id="pPaid">$0.00</strong></div>
-    <div class="rline total"><span>Balance due</span><strong id="pBalance">$0.00</strong></div>
+    <div class="rline total"><span>Balance paid</span><strong id="pBalance">$0.00</strong></div>
     <div class="rline"><span class="rlabel">Payment method</span><strong id="pMethod">Cash</strong></div>
     <div class="rline"><span class="rlabel">Reference</span><strong id="pReference">—</strong></div>
     <div class="receipt-block" id="notesBlock" style="display:none"><h3>Notes</h3><div id="pNotes"></div></div>
@@ -181,7 +181,7 @@ $('saveBtn').onclick=save;
 $('newBtn').onclick=()=>{fields.forEach(k=>$(k).value='');setDefault();render();window.scrollTo({top:0,behavior:'smooth'})};
 $('clearBtn').onclick=()=>{if(confirm('Clear all fields?')){$('newBtn').click()}};
 $('printBtn').onclick=()=>window.print();
-$('shareBtn').onclick=async()=>{const text=`RENT PAYMENT RECEIPT\nReceipt #: ${$('pNo').textContent}\nLandlord: ${$('pLandlord').textContent}\nTenant: ${$('pTenant').textContent}\nProperty: ${$('pProperty').textContent}\nPayment date: ${$('pDate').textContent}\nRental period: ${$('pPeriod').textContent}\nRent: ${$('pRent').textContent}\nLate fee: ${$('pLate').textContent}\nOther charges: ${$('pOther').textContent}\nTotal charges: ${$('pCharges').textContent}\nAmount received: ${$('pPaid').textContent}\nBalance due: ${$('pBalance').textContent}\nPayment method: ${$('pMethod').textContent}\nReference: ${$('pReference').textContent}`;try{if(navigator.share)await navigator.share({title:'Rent receipt',text});else{await navigator.clipboard.writeText(text);toast('Receipt details copied.')}}catch(e){}};
+$('shareBtn').onclick=async()=>{const text=`RENT PAYMENT RECEIPT\nReceipt #: ${$('pNo').textContent}\nLandlord: ${$('pLandlord').textContent}\nTenant: ${$('pTenant').textContent}\nProperty: ${$('pProperty').textContent}\nPayment date: ${$('pDate').textContent}\nRental period: ${$('pPeriod').textContent}\nRent: ${$('pRent').textContent}\nLate fee: ${$('pLate').textContent}\nOther charges: ${$('pOther').textContent}\nTotal charges: ${$('pCharges').textContent}\nAmount received: ${$('pPaid').textContent}\nBalance paid: ${$('pBalance').textContent}\nPayment method: ${$('pMethod').textContent}\nReference: ${$('pReference').textContent}`;try{if(navigator.share)await navigator.share({title:'Rent receipt',text});else{await navigator.clipboard.writeText(text);toast('Receipt details copied.')}}catch(e){}};
 $('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({receipts,nextNo},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='rent-receipts-backup.json';a.click();URL.revokeObjectURL(a.href)};
 
 // ---- Handwritten signature (captured once, reused) ----
