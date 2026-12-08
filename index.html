@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#174f83">
+<meta name="description" content="Create, print, save, and share professional rent receipts.">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Rent Receipt Generator</title>
+<style>
+:root{--blue:#174f83;--blue2:#246da8;--ink:#172638;--muted:#64748b;--line:#dce4ec;--bg:#f3f6fa;--white:#fff;--green:#18794e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:linear-gradient(120deg,var(--blue),var(--blue2));color:white;padding:22px max(18px,calc((100vw - 1120px)/2));}
+header .brand{display:flex;align-items:center;gap:12px}header .mark{width:42px;height:42px;border-radius:12px;background:#ffffff20;display:grid;place-items:center;font-size:23px}
+h1{font-size:clamp(22px,4vw,30px);margin:0}header p{margin:4px 0 0;color:#e2effb}
+main{max-width:1120px;margin:22px auto;padding:0 16px 40px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(320px,.95fr);gap:18px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 5px 18px #16324a0a}
+h2{font-size:18px;margin:0 0 15px}.section{padding-top:16px;margin-top:16px;border-top:1px solid var(--line)}.section:first-of-type{border:0;padding:0;margin:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}
+label{font-size:13px;font-weight:650;color:#34465a}
+input,select,textarea{width:100%;min-height:43px;border:1px solid #cbd6e1;border-radius:9px;padding:10px 11px;font:inherit;color:var(--ink);background:white}
+input:focus,select:focus,textarea:focus{outline:3px solid #246da826;border-color:var(--blue2)}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:17px}
+button{border:0;border-radius:10px;padding:11px 15px;font:650 14px system-ui;cursor:pointer}
+.primary{background:var(--blue);color:white}.secondary{background:#eaf1f8;color:var(--blue)}.danger{background:#fff0f0;color:#a12a2a}.small{padding:7px 10px;font-size:12px}
+.note{color:var(--muted);font-size:12px;margin:10px 0 0}
+.receipt{border:1px solid #d7e0e8;border-radius:12px;padding:22px;background:white}
+.receipt-head{text-align:center;border-bottom:2px solid var(--blue);padding-bottom:14px;margin-bottom:15px}
+.receipt-head h2{font-size:23px;letter-spacing:.06em;color:var(--blue);margin:0}.receipt-head p{margin:4px 0 0;color:var(--muted);font-size:11px;letter-spacing:.12em}
+.rline{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #edf1f5;font-size:13px}
+.rline strong{text-align:right;overflow-wrap:anywhere}.rlabel{color:var(--muted)}
+.total{font-size:17px;font-weight:800;color:var(--blue);border-bottom:0;padding-top:12px}
+.receipt-block{margin:14px 0}.receipt-block h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 7px}
+.sig{margin-top:25px;padding-top:22px;border-top:1px solid #aab7c4;width:70%;font-size:12px;color:var(--muted)}
+.history{margin-top:18px}.history-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #edf1f5}.history-item:last-child{border:0}.history-item b{display:block;font-size:13px}.history-item span{font-size:12px;color:var(--muted)}
+.empty{color:var(--muted);font-size:13px;padding:12px 0}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#172638;color:white;padding:10px 15px;border-radius:10px;display:none;z-index:5;box-shadow:0 4px 18px #0003}
+@media(max-width:800px){main{grid-template-columns:1fr;margin-top:14px}.preview{order:2}.formpanel{order:1}}
+@media(max-width:480px){.grid{grid-template-columns:1fr}.panel{padding:15px}header{padding:18px 16px}.receipt{padding:16px}}
+@media print{body{background:white}.no-print,header,.formpanel,.history{display:none!important}main{display:block;margin:0;padding:0;max-width:none}.preview{border:0;box-shadow:none;padding:0}.receipt{border:0;border-radius:0;padding:12mm;max-width:190mm;margin:0 auto}.receipt-head h2{font-size:25px}@page{size:auto;margin:12mm}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="mark">⌂</div><div><h1>Rent Receipt Generator</h1><p>Simple, professional rent payment records</p></div></div>
+</header>
+<main>
+<section class="panel formpanel">
+  <h2>Create a rent receipt</h2>
+  <div class="section">
+    <div class="grid">
+      <div class="field full"><label for="landlord">Landlord / property manager</label><input id="landlord" placeholder="Landlord name"></div>
+      <div class="field"><label for="phone">Phone (optional)</label><input id="phone" placeholder="Phone number"></div>
+      <div class="field"><label for="email">Email (optional)</label><input id="email" type="email" placeholder="Email address"></div>
+      <div class="field full"><label for="tenant">Tenant name</label><input id="tenant" placeholder="Tenant's full name"></div>
+      <div class="field full"><label for="property">Rental property address</label><input id="property" placeholder="Street, city, state, ZIP"></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="grid">
+      <div class="field"><label for="receiptNo">Receipt number</label><input id="receiptNo"></div>
+      <div class="field"><label for="paymentDate">Payment date</label><input id="paymentDate" type="date"></div>
+      <div class="field"><label for="periodStart">Rent period starts</label><input id="periodStart" type="date"></div>
+      <div class="field"><label for="periodEnd">Rent period ends</label><input id="periodEnd" type="date"></div>
+      <div class="field"><label for="rent">Rent amount ($)</label><input id="rent" type="number" min="0" step=".01" value="0"></div>
+      <div class="field"><label for="late">Late fee ($)</label><input id="late" type="number" min="0" step=".01" value="0"></div>
+      <div class="field"><label for="other">Other charges ($)</label><input id="other" type="number" min="0" step=".01" value="0"></div>
+      <div class="field"><label for="paid">Amount received ($)</label><input id="paid" type="number" min="0" step=".01" value="0"></div>
+      <div class="field"><label for="method">Payment method</label><select id="method"><option>Cash</option><option>Personal check</option><option>Money order</option><option>Cashier's check</option><option>Bank transfer / ACH</option><option>Online payment</option><option>Other</option></select></div>
+      <div class="field"><label for="reference">Check / transaction # (optional)</label><input id="reference" placeholder="Reference number"></div>
+      <div class="field full"><label for="notes">Notes (optional)</label><input id="notes" placeholder="Additional details"></div>
+      <div class="field full"><label for="signature">Landlord name for signature line</label><input id="signature" placeholder="Type landlord name"></div>
+    </div>
+  </div>
+  <div class="actions no-print">
+    <button class="primary" id="saveBtn">Save receipt</button>
+    <button class="secondary" id="newBtn">New receipt</button>
+    <button class="secondary" id="clearBtn">Clear form</button>
+  </div>
+  <p class="note">Receipts are saved in this browser on this device. Export or print important records for backup.</p>
+</section>
+
+<section class="panel preview">
+  <div class="actions no-print" style="margin-top:0;justify-content:space-between">
+    <h2 style="margin:8px 0">Receipt preview</h2>
+    <div class="actions" style="margin:0">
+      <button class="primary" id="printBtn">Print / Save PDF</button>
+      <button class="secondary" id="shareBtn">Share</button>
+    </div>
+  </div>
+  <article class="receipt" id="receipt">
+    <div class="receipt-head"><h2>RENT PAYMENT RECEIPT</h2><p>OFFICIAL PAYMENT RECORD</p></div>
+    <div class="rline"><span class="rlabel">Receipt number</span><strong id="pNo">—</strong></div>
+    <div class="receipt-block"><h3>Received from</h3><div id="pTenant">Tenant name</div></div>
+    <div class="receipt-block"><h3>Property</h3><div id="pProperty">Rental property address</div></div>
+    <div class="rline"><span class="rlabel">Landlord</span><strong id="pLandlord">—</strong></div>
+    <div class="rline"><span class="rlabel">Payment date</span><strong id="pDate">—</strong></div>
+    <div class="rline"><span class="rlabel">Rental period</span><strong id="pPeriod">—</strong></div>
+    <div class="rline"><span class="rlabel">Rent</span><strong id="pRent">$0.00</strong></div>
+    <div class="rline"><span class="rlabel">Late fee</span><strong id="pLate">$0.00</strong></div>
+    <div class="rline"><span class="rlabel">Other charges</span><strong id="pOther">$0.00</strong></div>
+    <div class="rline"><span class="rlabel">Total charges</span><strong id="pCharges">$0.00</strong></div>
+    <div class="rline"><span class="rlabel">Amount received</span><strong id="pPaid">$0.00</strong></div>
+    <div class="rline total"><span>Balance due</span><strong id="pBalance">$0.00</strong></div>
+    <div class="rline"><span class="rlabel">Payment method</span><strong id="pMethod">Cash</strong></div>
+    <div class="rline"><span class="rlabel">Reference</span><strong id="pReference">—</strong></div>
+    <div class="receipt-block" id="notesBlock" style="display:none"><h3>Notes</h3><div id="pNotes"></div></div>
+    <div class="sig"><strong id="pSignature">Landlord signature</strong><br>Landlord / authorized agent</div>
+    <p style="text-align:center;color:#64748b;font-size:11px;margin:22px 0 0">Thank you. Please retain this receipt for your records.</p>
+  </article>
+  <div class="history no-print">
+    <div style="display:flex;align-items:center;justify-content:space-between"><h2 style="margin:0">Saved receipts</h2><button class="secondary small" id="exportBtn">Export backup</button></div>
+    <div id="historyList" class="empty">No receipts saved yet.</div>
+  </div>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const fields=['landlord','phone','email','tenant','property','receiptNo','paymentDate','periodStart','periodEnd','rent','late','other','paid','method','reference','notes','signature'];
+const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(n)||0);
+const dateFmt=v=>{if(!v)return '—';const d=new Date(v+'T12:00:00');return d.toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'})};
+let receipts=JSON.parse(localStorage.getItem('rentReceipts')||'[]');
+let nextNo=Number(localStorage.getItem('rentNextNo')||1);
+function setDefault(){const today=new Date();const iso=today.toISOString().slice(0,10);$('paymentDate').value=iso;$('receiptNo').value=String(nextNo).padStart(6,'0');$('rent').value='0';$('late').value='0';$('other').value='0';$('paid').value='0';}
+function vals(){return Object.fromEntries(fields.map(k=>[k,$(k).value]));}
+function render(){
+ const v=vals(), charges=(+v.rent||0)+(+v.late||0)+(+v.other||0), balance=charges-(+v.paid||0);
+ const map={pNo:v.receiptNo||'—',pTenant:v.tenant||'Tenant name',pProperty:v.property||'Rental property address',pLandlord:v.landlord||'—',pDate:dateFmt(v.paymentDate),pPeriod:(dateFmt(v.periodStart)==='—'&&dateFmt(v.periodEnd)==='—')?'—':dateFmt(v.periodStart)+' – '+dateFmt(v.periodEnd),pRent:money(v.rent),pLate:money(v.late),pOther:money(v.other),pCharges:money(charges),pPaid:money(v.paid),pBalance:money(balance),pMethod:v.method,pReference:v.reference||'—',pSignature:v.signature||'Landlord signature',pNotes:v.notes};
+ Object.entries(map).forEach(([id,val])=>{if(id==='pNotes')return;$(id).textContent=val});
+ $('notesBlock').style.display=v.notes?'block':'none';$('pNotes').textContent=v.notes;
+ $('pBalance').style.color=balance>0?'#a12a2a':balance<0?'#18794e':'#174f83';
+}
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2300)}
+fields.forEach(k=>$(k).addEventListener('input',render));
+function save(){
+ const v=vals();if(!v.tenant.trim()||!v.landlord.trim()||!v.receiptNo.trim()){toast('Enter landlord, tenant, and receipt number first.');return}
+ const idx=receipts.findIndex(r=>r.receiptNo===v.receiptNo);
+ if(idx>=0)receipts[idx]=v;else receipts.unshift(v);
+ localStorage.setItem('rentReceipts',JSON.stringify(receipts));nextNo=Math.max(nextNo,Number(v.receiptNo)||0)+1;localStorage.setItem('rentNextNo',nextNo);
+ renderHistory();toast('Receipt saved on this device.');
+}
+function load(v){fields.forEach(k=>$(k).value=v[k]??'');render();window.scrollTo({top:0,behavior:'smooth'})}
+function renderHistory(){
+ const host=$('historyList');host.innerHTML='';
+ if(!receipts.length){host.className='empty';host.textContent='No receipts saved yet.';return}
+ host.className='';
+ receipts.forEach((r,i)=>{const row=document.createElement('div');row.className='history-item';
+ const info=document.createElement('div');const b=document.createElement('b');b.textContent=(r.tenant||'Tenant')+' · #'+r.receiptNo;const s=document.createElement('span');s.textContent=(r.paymentDate||'No date')+' · '+money(r.paid);info.append(b,s);
+ const controls=document.createElement('div');const open=document.createElement('button');open.className='secondary small';open.textContent='Open';open.onclick=()=>load(r);const del=document.createElement('button');del.className='danger small';del.textContent='Delete';del.style.marginLeft='5px';del.onclick=()=>{if(confirm('Delete this saved receipt?')){receipts.splice(i,1);localStorage.setItem('rentReceipts',JSON.stringify(receipts));renderHistory()}};controls.append(open,del);row.append(info,controls);host.append(row)});
+}
+$('saveBtn').onclick=save;
+$('newBtn').onclick=()=>{fields.forEach(k=>$(k).value='');setDefault();render();window.scrollTo({top:0,behavior:'smooth'})};
+$('clearBtn').onclick=()=>{if(confirm('Clear all fields?')){$('newBtn').click()}};
+$('printBtn').onclick=()=>window.print();
+$('shareBtn').onclick=async()=>{const text=`RENT PAYMENT RECEIPT\nReceipt #: ${$('pNo').textContent}\nLandlord: ${$('pLandlord').textContent}\nTenant: ${$('pTenant').textContent}\nProperty: ${$('pProperty').textContent}\nPayment date: ${$('pDate').textContent}\nRental period: ${$('pPeriod').textContent}\nRent: ${$('pRent').textContent}\nLate fee: ${$('pLate').textContent}\nOther charges: ${$('pOther').textContent}\nTotal charges: ${$('pCharges').textContent}\nAmount received: ${$('pPaid').textContent}\nBalance due: ${$('pBalance').textContent}\nPayment method: ${$('pMethod').textContent}\nReference: ${$('pReference').textContent}`;try{if(navigator.share)await navigator.share({title:'Rent receipt',text});else{await navigator.clipboard.writeText(text);toast('Receipt details copied.')}}catch(e){}};
+$('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({receipts,nextNo},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='rent-receipts-backup.json';a.click();URL.revokeObjectURL(a.href)};
+setDefault();render();renderHistory();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
