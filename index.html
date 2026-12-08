@@ -213,6 +213,10 @@ $('sigUse').onchange=()=>{localStorage.setItem(SIG_USE,$('sigUse').checked?'1':'
 window.addEventListener('resize',()=>{if(!localStorage.getItem(SIG_KEY)&&!inked)sizeCanvas()});
 sigState();
 setDefault();render();renderHistory();
-if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+ let reloaded=false;const had=!!navigator.serviceWorker.controller;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
+ navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
+}
 </script>
 </body></html>
