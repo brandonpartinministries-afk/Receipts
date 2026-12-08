@@ -1,16 +1,12 @@
 {
-  "name": "Rent Receipt Generator",
-  "short_name": "Rent Receipts",
+  "name": "Partin Properties Rent Receipts",
+  "short_name": "Partin Properties",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f3f6fa",
+  "background_color": "#0b0d12",
   "theme_color": "#174f83",
   "icons": [
-    {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
   ]
 }
