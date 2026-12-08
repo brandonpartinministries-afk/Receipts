@@ -182,17 +182,22 @@ $('saveBtn').onclick=save;
 $('newBtn').onclick=()=>{fields.forEach(k=>$(k).value='');setDefault();render();window.scrollTo({top:0,behavior:'smooth'})};
 $('clearBtn').onclick=()=>{if(confirm('Clear all fields?')){$('newBtn').click()}};
 
-// ---- Print (isolated iframe: works more reliably on phones) ----
-function printReceipt(){
- const styles=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n');
- const f=document.createElement('iframe');
- f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
- f.srcdoc='<!doctype html><html><head><meta charset="utf-8"><style>'+styles+'</style><style>body{background:#fff;margin:0}.receipt{border:0!important;border-radius:0!important;max-width:190mm;margin:0 auto}</style></head><body>'+$('receipt').outerHTML+'</body></html>';
- f.onload=()=>{const w=f.contentWindow;const imgs=[...w.document.images];
-  Promise.all(imgs.map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))).then(()=>{
-   try{w.focus();w.print()}catch(e){toast('Printing is not available here. Use Save PDF instead.')}
-   setTimeout(()=>f.remove(),60000)})};
- document.body.appendChild(f);
+// ---- Print ----
+// Home Screen apps on iPhone/iPad ignore window.print(), so there we open the PDF
+// in the viewer (which has its own Print / Share button). Everywhere else we print the page directly.
+const isStandalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+async function printReceipt(){
+ if(isIOS()&&isStandalone()){
+  const w=window.open('','_blank');
+  try{
+   const blob=jpegToPdf(await buildReceiptCanvas());
+   const url=URL.createObjectURL(blob);
+   if(w){w.location.href=url}else{location.href=url}
+  }catch(err){if(w)w.close();toast('Could not open the receipt. Try Save PDF.')}
+  return;
+ }
+ try{window.print()}catch(err){$('pdfBtn').click()}
 }
 $('printBtn').onclick=printReceipt;
 
