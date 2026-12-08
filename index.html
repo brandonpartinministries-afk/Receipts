@@ -112,7 +112,8 @@ button{border:0;border-radius:10px;padding:11px 15px;font:650 14px system-ui;cur
   <div class="actions no-print" style="margin-top:0;justify-content:space-between">
     <h2 style="margin:8px 0">Receipt preview</h2>
     <div class="actions" style="margin:0">
-      <button class="primary" id="printBtn">Print / Save PDF</button>
+      <button class="primary" id="pdfBtn">Save PDF</button>
+      <button class="secondary" id="printBtn">Print</button>
       <button class="secondary" id="shareBtn">Share</button>
     </div>
   </div>
@@ -180,7 +181,89 @@ function renderHistory(){
 $('saveBtn').onclick=save;
 $('newBtn').onclick=()=>{fields.forEach(k=>$(k).value='');setDefault();render();window.scrollTo({top:0,behavior:'smooth'})};
 $('clearBtn').onclick=()=>{if(confirm('Clear all fields?')){$('newBtn').click()}};
-$('printBtn').onclick=()=>window.print();
+
+// ---- Print (isolated iframe: works more reliably on phones) ----
+function printReceipt(){
+ const styles=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n');
+ const f=document.createElement('iframe');
+ f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+ f.srcdoc='<!doctype html><html><head><meta charset="utf-8"><style>'+styles+'</style><style>body{background:#fff;margin:0}.receipt{border:0!important;border-radius:0!important;max-width:190mm;margin:0 auto}</style></head><body>'+$('receipt').outerHTML+'</body></html>';
+ f.onload=()=>{const w=f.contentWindow;const imgs=[...w.document.images];
+  Promise.all(imgs.map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))).then(()=>{
+   try{w.focus();w.print()}catch(e){toast('Printing is not available here. Use Save PDF instead.')}
+   setTimeout(()=>f.remove(),60000)})};
+ document.body.appendChild(f);
+}
+$('printBtn').onclick=printReceipt;
+
+// ---- Save PDF (built in the browser, no internet needed) ----
+const loadImg=src=>new Promise(res=>{if(!src)return res(null);const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});
+async function buildReceiptCanvas(){
+ const S=2,W=612*S,H=792*S,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.scale(S,S);
+ x.fillStyle='#fff';x.fillRect(0,0,612,792);
+ const FONT='-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif';
+ const L=60,R=552,T=id=>$(id).textContent;let y=48;
+ const logo=await loadImg($('receipt').querySelector('.receipt-logo').src);
+ if(logo){x.drawImage(logo,306-36,y,72,72);y+=84}
+ x.textAlign='center';x.fillStyle='#174f83';x.font='bold 22px '+FONT;x.fillText('RENT PAYMENT RECEIPT',306,y+14);y+=30;
+ x.fillStyle='#64748b';x.font='10px '+FONT;x.fillText('OFFICIAL PAYMENT RECORD',306,y);y+=12;
+ x.fillStyle='#174f83';x.fillRect(L,y,R-L,2);y+=22;x.textAlign='left';
+ const wrap=(t,w)=>{const out=[];String(t).split('\n').forEach(p=>{let line='';p.split(' ').forEach(wd=>{const test=line?line+' '+wd:wd;if(x.measureText(test).width>w&&line){out.push(line);line=wd}else line=test});out.push(line)});return out};
+ const row=(a,b,o={})=>{x.font=(o.big?'bold 15px ':'13px ')+FONT;
+  x.fillStyle=o.big?'#174f83':'#64748b';x.fillText(a,L,y);
+  x.font=(o.big?'bold 15px ':'bold 13px ')+FONT;x.fillStyle=o.color||'#172638';x.textAlign='right';
+  const lines=wrap(b,330);lines.forEach((ln,i)=>x.fillText(ln,R,y+i*16));x.textAlign='left';
+  y+=Math.max(0,lines.length-1)*16+9;x.fillStyle='#edf1f5';if(!o.big)x.fillRect(L,y,R-L,1);y+=18};
+ const block=(h,b)=>{x.fillStyle='#64748b';x.font='bold 10px '+FONT;x.fillText(h.toUpperCase(),L,y);y+=16;x.fillStyle='#172638';x.font='13px '+FONT;
+  wrap(b,R-L).forEach(ln=>{x.fillText(ln,L,y);y+=16});y+=8};
+ row('Receipt number',T('pNo'));
+ block('Received from',T('pTenant'));block('Property',T('pProperty'));
+ row('Landlord',T('pLandlord'));row('Payment date',T('pDate'));row('Rental period',T('pPeriod'));
+ row('Rent',T('pRent'));row('Late fee',T('pLate'));row('Other charges',T('pOther'));
+ row('Total charges',T('pCharges'));row('Amount received',T('pPaid'));
+ row('Balance paid',T('pBalance'),{big:true,color:$('pBalance').style.color||'#174f83'});
+ row('Payment method',T('pMethod'));row('Reference',T('pReference'));
+ if($('notesBlock').style.display!=='none')block('Notes',T('pNotes'));
+ y=Math.max(y+4,590);
+ const si=$('pSigImg');
+ if(si&&si.style.display!=='none'&&si.src){const im=await loadImg(si.src);if(im){const r=Math.min(170/im.width,46/im.height);x.drawImage(im,L,y-8,im.width*r,im.height*r);y+=im.height*r-2}}
+ else y+=40;
+ x.fillStyle='#aab7c4';x.fillRect(L,y,360,1);y+=15;
+ x.fillStyle='#64748b';x.font='bold 12px '+FONT;x.fillText(T('pSignature'),L,y);y+=15;x.font='12px '+FONT;x.fillText('Landlord / authorized agent',L,y);
+ x.textAlign='center';x.font='11px '+FONT;x.fillText('Thank you. Please retain this receipt for your records.',306,776);
+ return c;
+}
+function jpegToPdf(canvas){
+ const b64=canvas.toDataURL('image/jpeg',0.92).split(',')[1],bin=atob(b64),jpg=new Uint8Array(bin.length);
+ for(let i=0;i<bin.length;i++)jpg[i]=bin.charCodeAt(i);
+ const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+ const push=d=>{const u=typeof d==='string'?enc.encode(d):d;parts.push(u);len+=u.length};
+ const obj=(n,body)=>{offs[n]=len;push(n+' 0 obj\n'+body+'\nendobj\n')};
+ push('%PDF-1.4\n');
+ obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+ obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+ obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
+ offs[4]=len;push('4 0 obj\n<< /Type /XObject /Subtype /Image /Width '+canvas.width+' /Height '+canvas.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpg.length+' >>\nstream\n');push(jpg);push('\nendstream\nendobj\n');
+ const cs='q 612 0 0 792 0 0 cm /Im0 Do Q';
+ obj(5,'<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream');
+ const xr=len;let t='xref\n0 6\n0000000000 65535 f \n';
+ for(let i=1;i<=5;i++)t+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+ push(t+'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF');
+ return new Blob(parts,{type:'application/pdf'});
+}
+$('pdfBtn').onclick=async()=>{
+ try{
+  const blob=jpegToPdf(await buildReceiptCanvas());
+  const name='Rent-Receipt-'+($('receiptNo').value||'draft')+'.pdf';
+  const file=new File([blob],name,{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+   try{await navigator.share({files:[file],title:name});return}catch(e){if(e&&e.name==='AbortError')return}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);toast('PDF created.');
+ }catch(e){console.error(e);toast('Could not create the PDF. Try Print instead.')}
+};
+
 $('shareBtn').onclick=async()=>{const text=`RENT PAYMENT RECEIPT\nReceipt #: ${$('pNo').textContent}\nLandlord: ${$('pLandlord').textContent}\nTenant: ${$('pTenant').textContent}\nProperty: ${$('pProperty').textContent}\nPayment date: ${$('pDate').textContent}\nRental period: ${$('pPeriod').textContent}\nRent: ${$('pRent').textContent}\nLate fee: ${$('pLate').textContent}\nOther charges: ${$('pOther').textContent}\nTotal charges: ${$('pCharges').textContent}\nAmount received: ${$('pPaid').textContent}\nBalance paid: ${$('pBalance').textContent}\nPayment method: ${$('pMethod').textContent}\nReference: ${$('pReference').textContent}`;try{if(navigator.share)await navigator.share({title:'Rent receipt',text});else{await navigator.clipboard.writeText(text);toast('Receipt details copied.')}}catch(e){}};
 $('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({receipts,nextNo},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='rent-receipts-backup.json';a.click();URL.revokeObjectURL(a.href)};
 
